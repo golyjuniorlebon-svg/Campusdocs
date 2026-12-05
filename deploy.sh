@@ -3,7 +3,7 @@ SRC="$HOME/campusdocs"
 DST="/var/www/campusdocs"
 
 sudo rsync -a --delete \
-  --exclude '.git' --exclude 'sql' --exclude 'docs' \
+    --exclude '.git' --exclude 'sql' --exclude 'docs' --exclude 'deploy' --exclude 'deploy.sh' \
   --exclude 'config/config.php' \
   "$SRC/" "$DST/"
 
