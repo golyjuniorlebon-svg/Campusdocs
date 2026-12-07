@@ -139,7 +139,13 @@ if ($u['profil'] === 'enseignant') {
 ?>
 <!DOCTYPE html>
 <html lang="fr">
-<head><meta charset="utf-8"><title>Publications - CampusDocs</title></head>
+<head>
+    <meta charset="utf-8"><title>Publications - CampusDocs</title>
+</head>
+<style>
+    body{background: #525252; font-family: Cambria, Cochin, Georgia, Times, 'Times New Roman', serif; color: rgb(red, green, blue);}
+    input{color: rgb(106, 148, 202); border-radius: 10px; background: rgb(106, 148, 202);}
+</style>
 <body>
 <p>
     Connecte : <?= echapper($u['nom_affiche']) ?> (<?= echapper($u['profil']) ?>)
