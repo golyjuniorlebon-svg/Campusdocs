@@ -47,7 +47,6 @@ $requete = $pdo->prepare("
 ");
 
 journaliser("publication_supprimee", "id=" . $publication_id);
-
 $requete->execute([
     (int) $publication_id,
     $utilisateur["id"]

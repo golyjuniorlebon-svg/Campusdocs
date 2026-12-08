@@ -60,8 +60,8 @@ require __DIR__ . "/../views/entete.php";
     </a>
 
     <form method="POST" action="/publication_supprimer.php">
-        <input type="hidden" name="id"
-               value="<?= (int) $publication['id'] ?>">
+        <input type="hidden" name="id" 
+               value="<?= (int) $pub['id'] ?>">
 
         <input type="hidden" name="csrf"
                value="<?= e(generer_jeton_csrf()) ?>">
