@@ -26,7 +26,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         if ($nom === "") {
             $erreurs[] = "Le nom est obligatoire.";
-        } elseif (mb_strlen($nom, "UTF-8") > 100) {
+        } elseif (strlen($nom) > 100) {
             $erreurs[] = "Le nom ne doit pas dépasser 100 caractères.";
         }
 
@@ -58,7 +58,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         if ($nom === "") {
             $erreurs[] = "Le nom est obligatoire.";
-        } elseif (mb_strlen($nom, "UTF-8") > 100) {
+        } elseif (strlen($nom) > 100) {
             $erreurs[] = "Le nom ne doit pas dépasser 100 caractères.";
         }
 

@@ -39,7 +39,7 @@ function journaliser($evenement, $details = "")
         (string) $details
     );
 
-    $details = mb_substr($details, 0, 200);
+    $details = substr($details, 0, 200);
 
     $ligne = $date
         . " | " . $ip

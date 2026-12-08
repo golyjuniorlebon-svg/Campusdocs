@@ -45,7 +45,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     if ($titre === "") {
         $erreurs[] = "Le titre est obligatoire.";
-    } elseif (mb_strlen($titre, "UTF-8") > 150) {
+    } elseif (strlen($titre) > 150) {
         $erreurs[] = "Le titre ne doit pas dépasser 150 caractères.";
     }
 

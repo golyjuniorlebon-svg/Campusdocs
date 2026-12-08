@@ -12,7 +12,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
     $email = trim($_POST["email"] ?? "");
     $mot_de_passe_tape = ($_POST["mot_de_passe"] ?? "");
-    $email = mb_substr($email, 0, 100, "UTF-8");
+    $email = substr($email, 0, 100);
 
     $requete = $pdo->prepare("
         SELECT COUNT(*)

@@ -44,7 +44,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
 
     // Vérifier le mot de passe
-    if (mb_strlen($mot_de_passe, "UTF-8") < 10) {
+    if (strlen($mot_de_passe) < 10) {
         $erreurs[] = "Le mot de passe doit contenir au moins 10 caractères.";
     }
 
