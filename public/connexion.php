@@ -1,37 +1,110 @@
 <?php
-require __DIR__ . '/../src/bd.php';        // fournit $pdo
-require __DIR__ . '/../src/securite.php';
-require __DIR__ . '/../src/auth.php';
+require_once __DIR__ . "/../src/session.php";
+require_once __DIR__ . "/../src/bd.php";
+require_once __DIR__ . "/../src/securite.php";
+$erreur = "";
 
-demarrerSession();
-$erreur = null;
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    verifierCsrf();
-    $login      = trim($_POST['login'] ?? '');
-    $motDePasse = $_POST['mot_de_passe'] ?? '';
-
-    if (connecter($pdo, $login, $motDePasse, $_SERVER['REMOTE_ADDR'])) {
-        header('Location: /publications.php');
-        exit;
+   if (!verifier_jeton_csrf($_POST["csrf"] ?? "")) {
+        http_response_code(403);
+        exit("Jeton CSRF invalide.");
     }
-    // Même message dans tous les cas : ni compte existant, ni verrouillage révélés
-    $erreur = 'Identifiant ou mot de passe incorrect, ou compte temporairement bloqué.';
+    $email = trim($_POST["email"] ?? "");
+    $mot_de_passe_tape = ($_POST["mot_de_passe"] ?? "");
+    $email = mb_substr($email, 0, 100, "UTF-8");
+
+    $requete = $pdo->prepare("
+        SELECT COUNT(*)
+        FROM tentatives_connexion
+        WHERE email = ?
+        AND date_tentative > (NOW() - INTERVAL 10 MINUTE)
+    ");
+    $requete->execute([$email]);
+    $nombre_echecs = (int) $requete->fetchColumn();
+
+    if ($nombre_echecs >= 5) {
+
+        $erreur = "Trop de tentatives. Réessayez dans quelques minutes.";
+
+    } 
+    else {
+      $requete = $pdo->prepare("
+            SELECT id, email, mot_de_passe_hash, profil, actif
+            FROM utilisateurs
+            WHERE email = ?
+        ");
+      $requete->execute([$email]);
+      $compte = $requete->fetch(PDO::FETCH_ASSOC);
+
+        if (
+            $compte
+            && (int) $compte["actif"] === 1
+            && password_verify(
+                $mot_de_passe_tape,
+                $compte["mot_de_passe_hash"]
+            )
+        ) {
+
+            $requete = $pdo->prepare("
+                DELETE FROM tentatives_connexion
+                WHERE email = ?
+            ");
+
+            $requete->execute([$email]);
+
+            session_regenerate_id(true);
+
+            $_SESSION["utilisateur_id"] = $compte["id"];
+            $_SESSION["profil"] = $compte["profil"];
+            $_SESSION["email"] = $compte["email"];
+
+            unset($_SESSION["csrf"]);
+
+            if ($compte["profil"] === "administrateur") {
+                header("Location: /admin/utilisateurs.php");
+            } else {
+                header("Location: /publications.php");
+            }
+            exit;
+
+        } else {
+
+
+            $adresse_ip = $_SERVER["REMOTE_ADDR"] ?? "inconnue";
+
+            $requete = $pdo->prepare("
+                INSERT INTO tentatives_connexion (
+                    email,
+                    adresse_ip
+                )
+                VALUES (?, ?)
+            ");
+
+            $requete->execute([
+                $email,
+                $adresse_ip
+            ]);
+
+            $erreur = "Identifiants incorrects.";
+        }
+    }
 }
 ?>
-<!DOCTYPE html>
-<html lang="fr">
-<head><meta charset="utf-8"><title>Connexion - CampusDocs</title></head>
-<body>
+<?php require_once __DIR__ . "/../views/entete.php";?>
 <h1>Connexion</h1>
-<?php if ($erreur !== null): ?>
-    <p><?= echapper($erreur) ?></p>
-<?php endif; ?>
-<form method="post" action="connexion.php">
-    <input type="hidden" name="csrf" value="<?= echapper(jetonCsrf()) ?>">
-    <label>Identifiant <input type="text" name="login" maxlength="50" required></label>
-    <label>Mot de passe <input type="password" name="mot_de_passe" required></label>
-    <button type="submit">Se connecter</button>
+<?php if ($erreur !== "") { ?>
+  <p><?php echo htmlspecialchars($erreur); ?></p>
+<?php } ?>
+<form method="post">
+  <input
+        type="hidden"
+        name="csrf"
+        value="<?php echo e(generer_jeton_csrf()); ?>"
+    >
+  <label>Email <input type="email" name="email"></label><br>
+  <label>Mot de passe <input type="password" name="mot_de_passe"></label><br>
+  <button type="submit">Se connecter</button>
 </form>
-</body>
-</html>
+
+<?php require_once __DIR__ . "/../views/pied.php"; ?>

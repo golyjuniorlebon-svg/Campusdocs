@@ -1,26 +1,78 @@
 <?php
-// Règles d'accès aux publications.
-// Les affectations sont relues en base à chaque appel : un changement d'affectation
-// est pris en compte à la requête suivante, sans nouvelle connexion.
+function exiger_connexion($pdo) {
+    if (!isset($_SESSION["utilisateur_id"])){
+        header("Location: /connexion.php"); exit;
+        }
+    $requete = $pdo->prepare("SELECT * FROM utilisateurs WHERE id = ?");
+    $requete->execute([$_SESSION["utilisateur_id"]]);
+    $ligne = $requete->fetch();
+    
+    if (!$ligne || $ligne["actif"] != 1) {
+        session_destroy();
+        header("Location: connexion.php"); exit;
+        }
 
-function estAffecte(PDO $pdo, int $utilisateurId, int $enseignementId): bool
-{
-    $stmt = $pdo->prepare('SELECT 1 FROM affectations WHERE utilisateur_id = ? AND enseignement_id = ?');
-    $stmt->execute([$utilisateurId, $enseignementId]);
-    return $stmt->fetchColumn() !== false;
+    return $ligne;
+    }
+
+function enseignant_affecte($pdo, $utilisateur_id, $enseignement_id) {
+
+    $requete = $pdo->prepare("
+        SELECT 1
+        FROM affectations
+        WHERE utilisateur_id = ?
+        AND enseignement_id = ?
+    ");
+
+    $requete->execute([
+        $utilisateur_id,
+        $enseignement_id
+    ]);
+
+    return (bool) $requete->fetch();
 }
 
-// Créer : enseignant affecté à l'enseignement.
-function peutCreer(PDO $pdo, array $u, int $enseignementId): bool
-{
-    return $u['profil'] === 'enseignant' && estAffecte($pdo, (int) $u['id'], $enseignementId);
+function peut_modifier_publication($pdo, $utilisateur, $publication_id) {
+
+    if ($utilisateur["profil"] !== "enseignant") {
+        return false;
+    }
+
+    $requete = $pdo->prepare("
+        SELECT *
+        FROM publications
+        WHERE id = ?
+    ");
+
+    $requete->execute([$publication_id]);
+
+    $publication = $requete->fetch(PDO::FETCH_ASSOC);
+
+    if (!$publication) {
+        return false;
+    }
+
+    if ((int) $publication["auteur_id"] !== (int) $utilisateur["id"]) {
+        return false;
+    }
+
+    if (!enseignant_affecte(
+        $pdo,
+        $utilisateur["id"],
+        $publication["enseignement_id"]
+    )) {
+        return false;
+    }
+
+    return $publication;
 }
 
-// Modifier ou supprimer : enseignant, auteur de la publication,
-// et toujours affecté à son enseignement.
-function peutGerer(PDO $pdo, array $u, array $publication): bool
-{
-    return $u['profil'] === 'enseignant'
-        && (int) $publication['auteur_id'] === (int) $u['id']
-        && estAffecte($pdo, (int) $u['id'], (int) $publication['enseignement_id']);
+function exiger_profil($utilisateur, $profil) {
+    if (
+        !isset($utilisateur["profil"])
+        || $utilisateur["profil"] !== $profil
+    ) {
+        http_response_code(403);
+        exit("Accès interdit : vous n'avez pas les droits nécessaires.");
+    }
 }
