@@ -34,6 +34,13 @@ $titre_page = $titre_page ?? "CampusDocs";
         </a>
 
         <nav class="navigation">
+            <?php if (isset($_SESSION["email"])): ?>
+    
+                <span class="utilisateur">
+                <?= htmlspecialchars($_SESSION["email"], ENT_QUOTES, "UTF-8") ?>
+                    <small>(<?= htmlspecialchars($_SESSION["profil"], ENT_QUOTES, "UTF-8") ?>)</small>
+                </span>
+            <?php endif; ?>
 
             <a href="/index.php" class="nav-link">
                 Accueil
